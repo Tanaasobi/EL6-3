@@ -1,9 +1,11 @@
 using System;
+using System.Collections;
 using System.Threading.Tasks;
 using Team3.Game.Battle;
 using Team3.Game.Network;
 using Team3.Game.UI;
 using Team3.Market;
+using Team3.Battle;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -16,6 +18,14 @@ namespace Team3.Game
     public class AppController : MonoBehaviour
     {
         [SerializeField] private MarketSession _session;
+        [SerializeField] private bool _startLocalTestMode;
+        [Header("Battle Audio")]
+        [SerializeField] private AudioClip _battleBgm;
+        [SerializeField] private AudioClip _shotSound;
+        [SerializeField] private AudioClip _killSound;
+        [SerializeField] private AudioClip _deathSound;
+        [SerializeField, Range(0f, 1f)] private float _bgmVolume = 0.55f;
+        [SerializeField, Range(0f, 1f)] private float _sfxVolume = 0.8f;
 
         private ConnectScreen _connect;
         private PlayerScreen _player;
@@ -24,6 +34,10 @@ namespace Team3.Game
         private GameObject _background;
         private Mode _mode = Mode.Connect;
         private bool _busy;
+        private AudioSource _bgmSource;
+        private AudioSource _sfxSource;
+        private BattleSimulation _audioSimulation;
+        private int _audioEventCursor;
 
         private enum Mode
         {
@@ -40,6 +54,14 @@ namespace Team3.Game
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Application.runInBackground = true; // 進行役 PC がフォーカスを失っても市場を止めない
+            EnsureAudioListener();
+            _bgmSource = gameObject.AddComponent<AudioSource>();
+            _bgmSource.loop = true;
+            _bgmSource.playOnAwake = false;
+            _bgmSource.volume = _bgmVolume;
+            _sfxSource = gameObject.AddComponent<AudioSource>();
+            _sfxSource.playOnAwake = false;
+            _sfxSource.volume = _sfxVolume;
 
             if (_session == null) _session = FindAnyObjectByType<MarketSession>();
             if (_session == null || NetworkManager.Singleton == null)
@@ -71,7 +93,13 @@ namespace Team3.Game
             NetworkManager.Singleton.OnServerStopped += OnServerStopped;
             if (_session.Config != null) NetworkConnector.MaxPlayers = _session.Config.MaxPlayers;
 
-            ShowConnect(null);
+            if (_startLocalTestMode)
+            {
+                Run(HostLocal);
+                StartCoroutine(StartTestBattle());
+            }
+            else
+                ShowConnect(null);
         }
 
         private void OnDestroy()
@@ -115,6 +143,29 @@ namespace Team3.Game
             NetworkConnector.StartLocalServer(ConnectScreen.LocalPort);
             ShowHost("LOCAL :" + ConnectScreen.LocalPort, StartWebServer());
             return Task.CompletedTask;
+        }
+
+        private IEnumerator StartTestBattle()
+        {
+            while (_session == null || !_session.IsSpawned || !_session.IsServer)
+                yield return null;
+
+            if (!_session.RegisterTestPlayers(6)) yield break;
+
+            _session.StartTrading(1f);
+            var exchange = _session.ServerExchange;
+            for (int player = 0; player < 6; player++)
+            {
+                string key = "game-test-" + player;
+                for (int asset = 0; asset < exchange.AssetCount; asset++)
+                {
+                    int amount = 5 + ((player + asset) % 4) * 5;
+                    exchange.ExecuteOrder(key, asset, amount, clampToAvailable: true);
+                }
+            }
+
+            _session.EndTrading();
+            BattleSession.Instance?.StartBattle(Team3.Battle.BattleRule.BattleRoyale);
         }
 
         /// <summary>スマホ用の WebGL 版を配信し、開く URL を返す（配信できなければ null）。</summary>
@@ -213,6 +264,92 @@ namespace Team3.Game
         private void Update()
         {
             if (_connect != null) ApplyScreens();
+            UpdateBattleAudio();
+        }
+
+        private void UpdateBattleAudio()
+        {
+            if (_session == null || _bgmSource == null || _sfxSource == null) return;
+
+            bool inBattle = _session.IsSpawned && _session.Phase.Value == GamePhase.Battle;
+            _bgmSource.volume = _bgmVolume;
+            _sfxSource.volume = _sfxVolume;
+            if (inBattle && _battleBgm != null)
+            {
+                if (_bgmSource.clip != _battleBgm)
+                {
+                    _bgmSource.Stop();
+                    _bgmSource.clip = _battleBgm;
+                }
+                if (!_bgmSource.isPlaying) _bgmSource.Play();
+            }
+            else if (_bgmSource.isPlaying)
+            {
+                _bgmSource.Stop();
+            }
+
+            var simulation = BattleSession.Instance != null ? BattleSession.Instance.Simulation : null;
+            if (simulation == null)
+            {
+                _audioSimulation = null;
+                _audioEventCursor = 0;
+                return;
+            }
+            if (simulation != _audioSimulation)
+            {
+                _audioSimulation = simulation;
+                _audioEventCursor = 0;
+            }
+
+            int localPlayerId = _session.LocalPlayerId;
+            var events = simulation.Events;
+            for (; _audioEventCursor < events.Count; _audioEventCursor++)
+            {
+                var battleEvent = events[_audioEventCursor];
+                if (battleEvent.Type == BattleEventType.Shot)
+                {
+                    if (battleEvent.Killer >= 0 && battleEvent.Killer < simulation.Tanks.Count &&
+                        simulation.Tanks[battleEvent.Killer].Player.PlayerId == localPlayerId)
+                    {
+                        PlayBattleSound(_shotSound);
+                    }
+                    continue;
+                }
+                if (battleEvent.Type != BattleEventType.Kill) continue;
+
+                if (battleEvent.Killer >= 0 && battleEvent.Killer < simulation.Tanks.Count &&
+                    simulation.Tanks[battleEvent.Killer].Player.PlayerId == localPlayerId &&
+                    battleEvent.Victim != battleEvent.Killer)
+                {
+                    PlayBattleSound(_killSound);
+                }
+
+                if (battleEvent.Victim >= 0 && battleEvent.Victim < simulation.Tanks.Count &&
+                    simulation.Tanks[battleEvent.Victim].Player.PlayerId == localPlayerId)
+                {
+                    PlayBattleSound(_deathSound);
+                }
+            }
+        }
+
+        private void PlayBattleSound(AudioClip clip)
+        {
+            if (clip != null && _sfxSource != null) _sfxSource.PlayOneShot(clip, _sfxVolume);
+        }
+
+        private static void EnsureAudioListener()
+        {
+            if (FindAnyObjectByType<AudioListener>() != null) return;
+
+            Camera listenerCamera = Camera.main;
+            if (listenerCamera == null) listenerCamera = FindAnyObjectByType<Camera>();
+            if (listenerCamera != null)
+            {
+                listenerCamera.gameObject.AddComponent<AudioListener>();
+                return;
+            }
+
+            Debug.LogError("[AppController] AudioListener を追加できる Camera がシーンにありません。");
         }
 
         /// <summary>今のモードとフェーズに合わせて画面の表示を切り替える。</summary>

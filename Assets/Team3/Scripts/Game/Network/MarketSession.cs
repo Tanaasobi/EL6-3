@@ -51,6 +51,25 @@ namespace Team3.Game.Network
         public MarketConfig Config => _config;
         public Exchange ServerExchange => _exchange;
 
+        /// <summary>GameTest 用のボット参加者をサーバーに登録する。</summary>
+        public bool RegisterTestPlayers(int botCount)
+        {
+            if (!IsServer || _exchange == null) return false;
+
+            _clientToKey.Clear();
+            _keyToClient.Clear();
+            _keyToPlayerId.Clear();
+            for (int i = 0; i < Mathf.Clamp(botCount, 1, 12); i++)
+            {
+                string key = "game-test-" + i;
+                _exchange.RegisterPlayer(key, i == 0 ? "You" : "Bot " + i);
+                _keyToPlayerId[key] = i;
+            }
+            LocalPlayerId = 0;
+            ConnectedPlayers.Value = 0;
+            return true;
+        }
+
         /// <summary>取引終了までの残り秒数。</summary>
         public double RemainingSeconds
         {

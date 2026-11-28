@@ -15,6 +15,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Investment.unity
     guid: daf976465954b414d90d0a79acc6fd98
   - enabled: 1
+    path: Assets/Team3/Scenes/GameTest.unity
+    guid: c41ab653d9ea471fa808715bc8a5c2d1
+  - enabled: 1
     path: Assets/Scenes/Game.unity
     guid: 6ec7738d4a1a4fd438a90178b6073410
   - enabled: 1

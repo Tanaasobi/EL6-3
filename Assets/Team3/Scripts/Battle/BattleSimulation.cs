@@ -51,6 +51,7 @@ namespace Team3.Battle
     {
         Kill = 0,
         Respawn = 1,
+        Shot = 2,
     }
 
     public struct BattleEvent
@@ -276,6 +277,7 @@ namespace Team3.Battle
         private void Fire(Tank t)
         {
             if (_bulletCount >= _bullets.Length) return;
+            _events.Add(new BattleEvent { Tick = Tick, Type = BattleEventType.Shot, Killer = t.Index, Victim = -1 });
             var dir = FixVec2.FromAngle(t.BarrelAngle);
             var pos = t.Position + dir * (t.Radius + _setup.BulletRadius);
             _bullets[_bulletCount++] = new Bullet
