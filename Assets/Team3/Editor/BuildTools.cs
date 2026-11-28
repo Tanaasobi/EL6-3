@@ -55,6 +55,11 @@ namespace Team3.EditorTools
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            // WebAssembly 2023（ネイティブの例外処理など）を使う。
+            // 使わないと try/catch のたびに JavaScript の中継関数（invoke_*）を経由し、呼び出しの深さの上限が小さい
+            // iPhone のブラウザで「RangeError: Maximum call stack size exceeded」になる。
+            // 対応: iOS 16.4 以降の Safari / 最近の Chrome・Edge・Firefox。
+            PlayerSettings.WebGL.wasm2023 = true;
             // コード削除が強すぎると Netcode / Services の型が消えることがあるので控えめにする
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Minimal);
 

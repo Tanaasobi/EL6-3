@@ -60,9 +60,16 @@ namespace Team3.Market
             }
 
             var portfolio = new Portfolio(playerKey, displayName, _assets.Length, _settings.StartingCash);
+            GrantStartingHoldings(portfolio);
             _players.Add(playerKey, portfolio);
             _playerOrder.Add(portfolio);
             return portfolio;
+        }
+
+        private void GrantStartingHoldings(Portfolio portfolio)
+        {
+            for (int i = 0; i < _assets.Length; i++)
+                portfolio.Grant(i, _settings.StartingHoldings, _assets[i].Price);
         }
 
         public bool IsRegistered(string playerKey) => playerKey != null && _players.ContainsKey(playerKey);
@@ -276,7 +283,11 @@ namespace Team3.Market
             _flowHistory.Clear();
             _nextCommentaryTick = 0;
             foreach (var asset in _assets) asset.Reset();
-            foreach (var p in _playerOrder) p.ResetTo(_settings.StartingCash);
+            foreach (var p in _playerOrder)
+            {
+                p.ResetTo(_settings.StartingCash);
+                GrantStartingHoldings(p);
+            }
         }
 
         public void OpenTrading()

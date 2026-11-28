@@ -17,6 +17,9 @@ namespace Team3.Market
         /// <summary>各プレイヤーの初期資金。</summary>
         public double StartingCash = 10000;
 
+        /// <summary>各プレイヤーが最初から持っている、各銘柄の数（無料で配る）。</summary>
+        public int StartingHoldings = 10;
+
         /// <summary>
         /// 売買手数料にあたるスプレッド（片側）。買いは中値×(1+rate)、売りは中値×(1-rate)。
         /// 往復売買で必ず少し損をするので、価格を上げて売り抜けるだけの操作が無意味になる。

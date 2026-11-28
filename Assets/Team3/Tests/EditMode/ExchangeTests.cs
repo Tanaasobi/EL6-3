@@ -16,7 +16,7 @@ namespace Team3.Market.Tests
 
         private static Exchange NewExchange(int assets = 3, Action<MarketSettings> configure = null)
         {
-            var settings = new MarketSettings { Seed = 1234, StartingCash = 10000 };
+            var settings = new MarketSettings { Seed = 1234, StartingCash = 10000, StartingHoldings = 0 };
             configure?.Invoke(settings);
             var exchange = new Exchange(settings, Assets(assets));
             exchange.OpenTrading();
@@ -266,6 +266,22 @@ namespace Team3.Market.Tests
                     if (e.Type == MarketEventType.Flow && e.AssetIndex == 2 && e.Volume > 0) found = true;
 
             Assert.IsTrue(found, "買いが集中した銘柄の需給ニュースが出る");
+        }
+
+        [Test]
+        public void StartingHoldings_AreGrantedOnJoinAndReset()
+        {
+            var ex = NewExchange(configure: s => s.StartingHoldings = 10);
+            var p = ex.RegisterPlayer("k", "P");
+
+            for (int i = 0; i < ex.AssetCount; i++) Assert.AreEqual(10, p.GetHolding(i));
+            Assert.AreEqual(10000, p.Cash, "初期保有は無料");
+            Assert.AreEqual(100, p.GetAverageCost(0), 1e-9, "取得単価は配った時点の価格");
+
+            ex.ExecuteOrder("k", 0, -10);
+            Assert.AreEqual(0, p.GetHolding(0));
+            ex.ResetRound();
+            Assert.AreEqual(10, p.GetHolding(0), "ラウンドをやり直すと配り直す");
         }
 
         [Test]

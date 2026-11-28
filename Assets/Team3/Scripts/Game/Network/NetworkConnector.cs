@@ -66,12 +66,16 @@ namespace Team3.Game.Network
         public static async Task JoinRelayAsync(string joinCode)
         {
             if (string.IsNullOrWhiteSpace(joinCode)) throw new ArgumentException("参加コードを入力してください");
+            DiagnosticsLog.Clear();
+            DiagnosticsLog.Stage = "サービスにログイン中";
             await EnsureSignedInAsync();
+            DiagnosticsLog.Stage = "Relay に参加中（コード " + joinCode.Trim().ToUpperInvariant() + "）";
             var allocation = await RelayService.Instance.JoinAllocationAsync(joinCode.Trim().ToUpperInvariant());
 
             var transport = PrepareTransport();
             transport.SetRelayServerData(allocation.ToRelayServerData(RelayConnectionType));
 
+            DiagnosticsLog.Stage = "進行役に接続中（Relay 経由）";
             if (!NetworkManager.Singleton.StartClient())
                 throw new InvalidOperationException("クライアントを起動できませんでした");
         }
@@ -89,6 +93,8 @@ namespace Team3.Game.Network
 
         public static void JoinLocal(string address, ushort port)
         {
+            DiagnosticsLog.Clear();
+            DiagnosticsLog.Stage = $"進行役に接続中（{address}:{port}）";
             var transport = PrepareTransport();
             transport.SetConnectionData(string.IsNullOrWhiteSpace(address) ? "127.0.0.1" : address.Trim(), port);
             if (!NetworkManager.Singleton.StartClient())

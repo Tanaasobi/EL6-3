@@ -34,6 +34,10 @@ namespace Team3.Game
             new Color(0.95f, 0.85f, 0.30f),
         };
 
+        [Tooltip("プレイヤーの「買う」「売る」ボタン 1 回で売買する数")]
+        [Min(1)]
+        public int OrderQuantity = 1;
+
         [Tooltip("取引時間（秒）の初期値")]
         public float DefaultTradingSeconds = 180;
 

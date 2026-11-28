@@ -14,7 +14,6 @@ namespace Team3.Game.UI
     /// </summary>
     public class PlayerScreen : MonoBehaviour
     {
-        private static readonly int[] QuantityPresets = { 1, 10, 50, 100 };
 
         private MarketSession _session;
         private ClientMarketState _state;
@@ -26,7 +25,6 @@ namespace Team3.Game.UI
         private readonly List<Button> _tabs = new List<Button>();
         private ChartView _chart;
         private Text _holdingText;
-        private readonly List<Button> _qtyButtons = new List<Button>();
         private Button _buy;
         private Button _sell;
         private Button _buyMax;
@@ -40,9 +38,9 @@ namespace Team3.Game.UI
         private RadarChart _radar;
         private Button _overlayClose;
         private bool _resultsDismissed;
+        private float _boundTime;
 
         private int _selectedAsset;
-        private int _quantity = 10;
         private bool _pricesDirty = true;
         private bool _tabsDirty = true;
         private float _statusUntil;
@@ -69,6 +67,7 @@ namespace Team3.Game.UI
             _state.FinalResultsReceived += OnFinalResults;
             _selectedAsset = 0;
             _resultsDismissed = false;
+            _boundTime = Time.unscaledTime;
             _tabsDirty = true;
             _pricesDirty = true;
             SetStatus("", 0);
@@ -95,49 +94,37 @@ namespace Team3.Game.UI
         {
             var main = UIFactory.Rect("Main", root);
             UIFactory.Stretch(main);
-            UIFactory.Vertical(main, 14, 24);
+            UIFactory.Vertical(main, 10, 16);
 
             var top = UIFactory.Rect("Top", main);
-            UIFactory.Size(top, height: 70);
+            UIFactory.Size(top, height: 60);
             UIFactory.Horizontal(top, 12).childForceExpandWidth = true;
             _nameText = UIFactory.Size(UIFactory.Label(top, "", 34), flexW: 1);
             _timerText = UIFactory.Size(UIFactory.Label(top, "", 40, TextAnchor.MiddleCenter), flexW: 1);
             _rankText = UIFactory.Size(UIFactory.Label(top, "", 34, TextAnchor.MiddleRight), flexW: 1);
 
             _tabsRow = UIFactory.Rect("Tabs", main);
-            UIFactory.Size(_tabsRow, height: 150);
+            UIFactory.Size(_tabsRow, height: 130);
             UIFactory.Horizontal(_tabsRow, 8).childForceExpandWidth = true;
 
             _chart = UIFactory.Size(ChartView.Create(main, 36, 48), flexH: 1);
 
-            _holdingText = UIFactory.Size(UIFactory.Label(main, "", 30, TextAnchor.MiddleLeft), height: 150);
+            _holdingText = UIFactory.Size(UIFactory.Label(main, "", 26, TextAnchor.MiddleLeft), height: 110);
             _holdingText.verticalOverflow = VerticalWrapMode.Overflow;
 
-            var qtyRow = UIFactory.Rect("Quantity", main);
-            UIFactory.Size(qtyRow, height: 100);
-            UIFactory.Horizontal(qtyRow, 10).childForceExpandWidth = true;
-            UIFactory.Size(UIFactory.Label(qtyRow, "数量", 30, TextAnchor.MiddleCenter, UIFactory.SubTextColor), width: 90);
-            foreach (int q in QuantityPresets)
-            {
-                int qty = q;
-                var b = UIFactory.Size(UIFactory.Button(qtyRow, q.ToString(), 38, UIFactory.PanelLight, () => SelectQuantity(qty)), flexW: 1);
-                _qtyButtons.Add(b);
-            }
-
+            // 売買は 4 つだけ: 買う・売る（1 回 OrderQuantity 個）、すべて買う・すべて売る
             var tradeRow = UIFactory.Rect("Trade", main);
-            UIFactory.Size(tradeRow, height: 160);
-            UIFactory.Horizontal(tradeRow, 16).childForceExpandWidth = true;
-            _buy = UIFactory.Size(UIFactory.Button(tradeRow, "買う", 44, Color.Lerp(UIFactory.Up, Color.black, 0.25f), () => Order(+1)), flexW: 1);
-            _sell = UIFactory.Size(UIFactory.Button(tradeRow, "売る", 44, Color.Lerp(UIFactory.Down, Color.black, 0.25f), () => Order(-1)), flexW: 1);
+            UIFactory.Size(tradeRow, height: 150);
+            UIFactory.Horizontal(tradeRow, 12).childForceExpandWidth = true;
+            var buyColor = Color.Lerp(UIFactory.Up, Color.black, 0.25f);
+            var sellColor = Color.Lerp(UIFactory.Down, Color.black, 0.25f);
+            _buy = UIFactory.Size(UIFactory.Button(tradeRow, "買う", 40, buyColor, () => Order(+1)), flexW: 1);
+            _sell = UIFactory.Size(UIFactory.Button(tradeRow, "売る", 40, sellColor, () => Order(-1)), flexW: 1);
+            _buyMax = UIFactory.Size(UIFactory.Button(tradeRow, "すべて\n買う", 34, Color.Lerp(buyColor, Color.black, 0.35f), BuyMax), flexW: 1);
+            _sellAll = UIFactory.Size(UIFactory.Button(tradeRow, "すべて\n売る", 34, Color.Lerp(sellColor, Color.black, 0.35f), SellAll), flexW: 1);
 
-            var maxRow = UIFactory.Rect("Max", main);
-            UIFactory.Size(maxRow, height: 90);
-            UIFactory.Horizontal(maxRow, 16).childForceExpandWidth = true;
-            _buyMax = UIFactory.Size(UIFactory.Button(maxRow, "買えるだけ買う", 32, UIFactory.PanelLight, BuyMax), flexW: 1);
-            _sellAll = UIFactory.Size(UIFactory.Button(maxRow, "全部売る", 32, UIFactory.PanelLight, SellAll), flexW: 1);
-
-            _statusText = UIFactory.Size(UIFactory.Label(main, "", 30, TextAnchor.MiddleCenter, UIFactory.SubTextColor), height: 56);
-            _cashText = UIFactory.Size(UIFactory.Label(main, "", 36, TextAnchor.MiddleCenter), height: 70);
+            _statusText = UIFactory.Size(UIFactory.Label(main, "", 28, TextAnchor.MiddleCenter, UIFactory.SubTextColor), height: 50);
+            _cashText = UIFactory.Size(UIFactory.Label(main, "", 34, TextAnchor.MiddleCenter), height: 60);
 
             // 接続中・結果表示用のオーバーレイ
             _overlay = UIFactory.Panel("Overlay", root, new Color(0, 0, 0, 0.88f));
@@ -149,7 +136,6 @@ namespace Team3.Game.UI
             UIFactory.Size(scrollRoot, flexH: 1);
             _overlayClose = UIFactory.Size(UIFactory.Button(_overlay.transform, "グラフを見る", 36, UIFactory.PanelLight, () => _resultsDismissed = true), height: 110);
 
-            SelectQuantity(_quantity);
         }
 
         private void RebuildTabs()
@@ -210,17 +196,13 @@ namespace Team3.Game.UI
             _pricesDirty = true;
         }
 
-        private void SelectQuantity(int qty)
-        {
-            _quantity = qty;
-            for (int i = 0; i < _qtyButtons.Count; i++)
-                _qtyButtons[i].image.color = QuantityPresets[i] == qty ? UIFactory.Accent : UIFactory.PanelLight;
-        }
+        /// <summary>「買う」「売る」1 回で売買する数（MarketConfig.OrderQuantity）。</summary>
+        private int OrderQuantity => _session != null && _session.Config != null ? Mathf.Max(1, _session.Config.OrderQuantity) : 1;
 
         private void Order(int sign)
         {
             if (_session == null) return;
-            _session.SubmitOrder(_selectedAsset, sign * _quantity);
+            _session.SubmitOrder(_selectedAsset, sign * OrderQuantity);
         }
 
         private void BuyMax()
@@ -307,8 +289,10 @@ namespace Team3.Game.UI
                 StatPreview(_selectedAsset));
 
             float spread = _state.Info.SpreadRate;
-            UIFactory.SetText(UIFactory.ButtonLabel(_buy), $"{_quantity} 個買う\n<size=28>約 {UIFactory.FormatMoney(_quantity * price * (1 + spread))}</size>");
-            UIFactory.SetText(UIFactory.ButtonLabel(_sell), $"{_quantity} 個売る\n<size=28>約 {UIFactory.FormatMoney(_quantity * price * (1 - spread))}</size>");
+            int q = OrderQuantity;
+            string unit = q == 1 ? "" : $" {q}個";
+            UIFactory.SetText(UIFactory.ButtonLabel(_buy), $"買う{unit}\n<size=26>{UIFactory.FormatMoney(q * price * (1 + spread))}</size>");
+            UIFactory.SetText(UIFactory.ButtonLabel(_sell), $"売る{unit}\n<size=26>{UIFactory.FormatMoney(q * price * (1 - spread))}</size>");
 
             bool trading = phase == GamePhase.Trading;
             _buy.interactable = trading;
@@ -352,6 +336,27 @@ namespace Team3.Game.UI
                 case StatType.FireRate: return value.ToString("0.##") + "/s";
                 default: return value >= 100 ? value.ToString("0") : value.ToString("0.##");
             }
+        }
+
+        /// <summary>接続中の画面に出す、今の段階・経過時間・直近のエラー（つながらないときの原因調査用）。</summary>
+        private string ConnectingDiagnostics()
+        {
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            string stage;
+            if (nm != null && nm.IsConnectedClient)
+                stage = !_session.IsSpawned ? "進行役に接続済み。ゲーム情報を受信中"
+                    : !_state.HasMarketInfo ? "参加登録中（市場データ待ち）"
+                    : "資産データ待ち";
+            else stage = string.IsNullOrEmpty(DiagnosticsLog.Stage) ? "接続準備中" : DiagnosticsLog.Stage;
+
+            float elapsed = Time.unscaledTime - _boundTime;
+            var sb = new StringBuilder();
+            sb.AppendLine($"状態: {stage}");
+            sb.AppendLine($"経過: {elapsed:0} 秒");
+            if (elapsed > 15) sb.AppendLine("\n時間がかかっています。進行役の画面が「参加受付中」か確認してください。");
+            string errors = DiagnosticsLog.Recent(6);
+            if (errors.Length > 0) sb.Append("\n<size=24><color=#ff9a9a>").Append(errors).Append("</color></size>");
+            return sb.ToString();
         }
 
         /// <summary>
@@ -405,7 +410,7 @@ namespace Team3.Game.UI
                 UIFactory.SetActive(_overlay, true);
                 UIFactory.SetText(_overlayTitle, "接続中…");
                 UIFactory.SetActive(_radar, false);
-                UIFactory.SetText(_overlayBody, "");
+                UIFactory.SetText(_overlayBody, ConnectingDiagnostics());
                 UIFactory.SetActive(_overlayClose, false);
                 return;
             }

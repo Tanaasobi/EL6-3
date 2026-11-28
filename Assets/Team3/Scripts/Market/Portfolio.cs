@@ -65,5 +65,13 @@ namespace Team3.Market
             Array.Clear(_costBasis, 0, _costBasis.Length);
             TradeCount = 0;
         }
+
+        /// <summary>初期保有として配る。取得単価は配った時点の価格とする。</summary>
+        internal void Grant(int assetIndex, int quantity, double unitPrice)
+        {
+            if (quantity <= 0) return;
+            _holdings[assetIndex] += quantity;
+            _costBasis[assetIndex] += unitPrice * quantity;
+        }
     }
 }

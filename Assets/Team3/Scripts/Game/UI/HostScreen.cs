@@ -110,7 +110,7 @@ namespace Team3.Game.UI
             UIFactory.Vertical(_grid, 10).childForceExpandHeight = true;
 
             var right = UIFactory.Rect("News", body);
-            UIFactory.Size(right, width: 560);
+            UIFactory.Size(right, width: 480);
             UIFactory.Vertical(right, 6);
 
             var status = UIFactory.Rect("Status", right);
@@ -122,7 +122,7 @@ namespace Team3.Game.UI
             _action = UIFactory.Size(UIFactory.Button(right, "", 40, UIFactory.Accent, OnAction), height: 100);
             _actionLabel = UIFactory.ButtonLabel(_action);
 
-            _news = UIFactory.ScrollText(right, 32, out var newsRoot);
+            _news = UIFactory.ScrollText(right, 28, out var newsRoot);
             UIFactory.Size(newsRoot, flexH: 1);
             _news.lineSpacing = 1.15f;
 

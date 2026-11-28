@@ -16,6 +16,7 @@ MonoBehaviour:
     TickSeconds: 0.5
     HistoryLength: 600
     StartingCash: 10000
+    StartingHoldings: 10
     SpreadRate: 0.003
     PermanentImpactRatio: 0.35
     EventsPerMinute: 0.6
