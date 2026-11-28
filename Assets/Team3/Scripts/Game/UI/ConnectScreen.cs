@@ -15,6 +15,9 @@ namespace Team3.Game.UI
         private const string PrefAddress = "team3.address";
         public const ushort LocalPort = 7777;
 
+        /// <summary>ゲームのタイトル（接続画面とブラウザのタブに出る）。</summary>
+        public const string GameTitle = "ドパトレーダー.io";
+
         public event Action<string, string> JoinRequested;          // name, code
         public event Action HostRelayRequested;
         public event Action LocalHostRequested;
@@ -59,7 +62,7 @@ namespace Team3.Game.UI
             var layout = UIFactory.Vertical(column, 24, 0);
             layout.childAlignment = TextAnchor.MiddleCenter;
 
-            UIFactory.Size(UIFactory.Label(column, "マーケットバトル", 80, TextAnchor.MiddleCenter), height: 140);
+            UIFactory.Size(UIFactory.Label(column, GameTitle, 80, TextAnchor.MiddleCenter), height: 140);
             UIFactory.Size(UIFactory.Label(column, "能力値を売り買いして、最終決戦に挑もう", 32, TextAnchor.MiddleCenter, UIFactory.SubTextColor), height: 60);
 
             UIFactory.Size(UIFactory.Label(column, "名前", 32), height: 44);
