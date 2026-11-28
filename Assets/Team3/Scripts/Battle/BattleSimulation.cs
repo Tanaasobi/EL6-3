@@ -10,7 +10,7 @@ namespace Team3.Battle
 
         // 能力値をティック単位に直したもの
         public Fix MaxHp, RamDamage, Speed, Defense, KnockbackResist;
-        public Fix BulletDamage, BulletKnockback, BulletSpeed, BulletHp, Radius;
+        public Fix BulletDamage, BulletKnockback, BulletSpeed, BulletHp, BulletRadius, Radius;
         public Fix FireInterval;   // 何ティックに 1 発か
         public int BarrelTurn;     // 1 ティックで回る角度（時計回り）
         public int BulletLifeTicks;
@@ -42,6 +42,7 @@ namespace Team3.Battle
         public FixVec2 Velocity;
         public Fix Damage;
         public Fix Hp;
+        public Fix Radius;
         public Fix Knockback;
         public int TicksLeft;
         public bool Dead;
@@ -80,7 +81,7 @@ namespace Team3.Battle
     /// </summary>
     public sealed class BattleSimulation
     {
-        private const int CellSize = 64;
+        private const int MinCellSize = 64;
 
         private readonly BattleSetup _setup;
         private readonly DeterministicRandom _rng;
@@ -91,6 +92,7 @@ namespace Team3.Battle
 
         // 弾の当たり判定用の格子
         private readonly int _gridSize;
+        private readonly int _cellSize;
         private readonly int[] _cellHead;
         private readonly int[] _nextInCell;
 
@@ -100,7 +102,9 @@ namespace Team3.Battle
             _rng = new DeterministicRandom(setup.Seed);
             _bullets = new Bullet[setup.MaxBullets];
             _nextInCell = new int[setup.MaxBullets];
-            _gridSize = Math.Max(1, (setup.ArenaHalfSize * 2).FloorToInt() / CellSize + 2);
+            // 隣り合うマスだけ調べれば済むよう、マスは一番大きい弾の直径より大きくする
+            _cellSize = Math.Max(MinCellSize, (setup.MaxBulletRadius * 2).FloorToInt() + 2);
+            _gridSize = Math.Max(1, (setup.ArenaHalfSize * 2).FloorToInt() / _cellSize + 2);
             _cellHead = new int[_gridSize * _gridSize];
 
             ZoneHalfSize = setup.ArenaHalfSize;
@@ -155,6 +159,7 @@ namespace Team3.Battle
                 BulletKnockback = s[StatType.BulletKnockback] / rate,
                 BulletSpeed = Fix.Max(Fix.One, s[StatType.BulletSpeed] / rate),
                 BulletHp = Fix.Max(Fix.One, s[StatType.BulletHp]),
+                BulletRadius = BattleSetup.BulletRadiusOf(s),
                 Radius = Fix.Max(Fix.FromInt(4), s[StatType.BodySize]),
             };
 
@@ -279,7 +284,7 @@ namespace Team3.Battle
             if (_bulletCount >= _bullets.Length) return;
             _events.Add(new BattleEvent { Tick = Tick, Type = BattleEventType.Shot, Killer = t.Index, Victim = -1 });
             var dir = FixVec2.FromAngle(t.BarrelAngle);
-            var pos = t.Position + dir * (t.Radius + _setup.BulletRadius);
+            var pos = t.Position + dir * (t.Radius + t.BulletRadius);
             _bullets[_bulletCount++] = new Bullet
             {
                 Owner = t.Index,
@@ -288,6 +293,7 @@ namespace Team3.Battle
                 Velocity = dir * t.BulletSpeed,
                 Damage = t.BulletDamage,
                 Hp = t.BulletHp,
+                Radius = t.BulletRadius,
                 Knockback = t.BulletKnockback,
                 TicksLeft = t.BulletLifeTicks,
             };
@@ -342,7 +348,7 @@ namespace Team3.Battle
 
         private int CellCoord(Fix v)
         {
-            int c = (v + _setup.ArenaHalfSize).FloorToInt() / CellSize;
+            int c = (v + _setup.ArenaHalfSize).FloorToInt() / _cellSize;
             return c < 0 ? 0 : c >= _gridSize ? _gridSize - 1 : c;
         }
 
@@ -363,8 +369,6 @@ namespace Team3.Battle
         private void ResolveBulletVsBullet()
         {
             BuildBulletGrid();
-            Fix diameter = _setup.BulletRadius * 2;
-            Fix diameterSq = diameter * diameter;
 
             for (int i = 0; i < _bulletCount; i++)
             {
@@ -381,7 +385,8 @@ namespace Team3.Battle
                         {
                             if (j <= i || _bullets[j].Dead || _bullets[i].Dead) continue;
                             if (_bullets[j].Owner == _bullets[i].Owner) continue;
-                            if ((_bullets[j].Position - _bullets[i].Position).SqrMagnitude >= diameterSq) continue;
+                            Fix reach = _bullets[i].Radius + _bullets[j].Radius;
+                            if ((_bullets[j].Position - _bullets[i].Position).SqrMagnitude >= reach * reach) continue;
 
                             Fix m = Fix.Min(_bullets[i].Hp, _bullets[j].Hp);
                             _bullets[i].Hp -= m;
@@ -401,10 +406,9 @@ namespace Team3.Battle
             foreach (var t in _tanks)
             {
                 if (!t.Alive) continue;
-                Fix reach = t.Radius + _setup.BulletRadius;
-                Fix reachSq = reach * reach;
-                int x0 = CellCoord(t.Position.X - reach), x1 = CellCoord(t.Position.X + reach);
-                int y0 = CellCoord(t.Position.Y - reach), y1 = CellCoord(t.Position.Y + reach);
+                Fix search = t.Radius + _setup.MaxBulletRadius;
+                int x0 = CellCoord(t.Position.X - search), x1 = CellCoord(t.Position.X + search);
+                int y0 = CellCoord(t.Position.Y - search), y1 = CellCoord(t.Position.Y + search);
 
                 for (int y = y0; y <= y1 && t.Alive; y++)
                 {
@@ -414,7 +418,8 @@ namespace Team3.Battle
                         {
                             ref var b = ref _bullets[j];
                             if (b.Dead || b.Owner == t.Index) continue;
-                            if ((b.Position - t.Position).SqrMagnitude >= reachSq) continue;
+                            Fix reach = t.Radius + b.Radius;
+                            if ((b.Position - t.Position).SqrMagnitude >= reach * reach) continue;
 
                             b.Dead = true;
                             var push = b.Velocity.Normalized(FixVec2.Zero) * (b.Knockback * (Fix.One - t.KnockbackResist));

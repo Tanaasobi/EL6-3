@@ -19,6 +19,9 @@ namespace Team3.Battle
         BarrelTurnSpeed,
         BodySize,
         BulletHp,
+
+        /// <summary>弾の半径（口径）。大きいほど当てやすく、弾同士の撃ち合いにも強い。</summary>
+        BulletSize,
     }
 
     public enum BattleRule : byte
@@ -63,7 +66,7 @@ namespace Team3.Battle
     [Serializable]
     public class BattleSettings
     {
-        public const int StatCount = 13;
+        public const int StatCount = 14;
 
         /// <summary>1 秒あたりのシミュレーション回数。</summary>
         public int TickRate = 30;
@@ -102,9 +105,6 @@ namespace Team3.Battle
         /// <summary>ノックバックの速さが 1 秒で残る割合（0.1 なら 1 秒で 10% に減る）。</summary>
         public double KnockbackRetainPerSecond = 0.08;
 
-        /// <summary>弾の半径。</summary>
-        public double BulletRadius = 7;
-
         /// <summary>同時に存在できる弾の上限（超えた分は撃たない）。</summary>
         public int MaxBullets = 3000;
 
@@ -131,8 +131,10 @@ namespace Team3.Battle
                 new StatGrowth(StatType.BulletSpeed,     gun,    250,    3,       1200),
                 new StatGrowth(StatType.FireRate,        gun,    1.5,    0.04,    12),
                 new StatGrowth(StatType.BarrelTurnSpeed, gun,    90,     2.5,     720),
-                new StatGrowth(StatType.BodySize,        size,   22,     0.25,    90),
+                new StatGrowth(StatType.BulletSize,      size,   6,      0.25,    40),
                 new StatGrowth(StatType.BulletHp,        size,   5,      0.2,     200),
+                // 機体の大きさはどの銘柄にも結び付けない（全員同じ大きさ）
+                new StatGrowth(StatType.BodySize,        -1,     24,     0,       24),
             };
         }
 
@@ -173,7 +175,8 @@ namespace Team3.Battle
                 case StatType.BulletSpeed: return "弾速";
                 case StatType.FireRate: return "連射速度";
                 case StatType.BarrelTurnSpeed: return "旋回速度";
-                case StatType.BodySize: return "球のサイズ";
+                case StatType.BodySize: return "機体の大きさ";
+                case StatType.BulletSize: return "弾の大きさ";
                 case StatType.BulletHp: return "弾の体力";
                 default: return stat.ToString();
             }

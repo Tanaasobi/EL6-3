@@ -76,6 +76,7 @@ namespace Team3.Game.Network
             transport.SetRelayServerData(allocation.ToRelayServerData(RelayConnectionType));
 
             DiagnosticsLog.Stage = "進行役に接続中（Relay 経由）";
+            NetworkManager.Singleton.NetworkConfig.ConnectionData = GameVersion.Payload;
             if (!NetworkManager.Singleton.StartClient())
                 throw new InvalidOperationException("クライアントを起動できませんでした");
         }
@@ -97,6 +98,7 @@ namespace Team3.Game.Network
             DiagnosticsLog.Stage = $"進行役に接続中（{address}:{port}）";
             var transport = PrepareTransport();
             transport.SetConnectionData(string.IsNullOrWhiteSpace(address) ? "127.0.0.1" : address.Trim(), port);
+            NetworkManager.Singleton.NetworkConfig.ConnectionData = GameVersion.Payload;
             if (!NetworkManager.Singleton.StartClient())
                 throw new InvalidOperationException("クライアントを起動できませんでした");
         }
@@ -162,8 +164,15 @@ namespace Team3.Game.Network
             {
                 // 進行役（サーバー自身）は数えない
                 int players = nm.ConnectedClientsIds.Count - (nm.IsHost ? 1 : 0);
-                response.Approved = players < MaxPlayers;
                 response.CreatePlayerObject = false;
+                if (!GameVersion.IsCompatible(request.Payload))
+                {
+                    response.Approved = false;
+                    response.Reason = GameVersion.MismatchReason;
+                    Debug.LogWarning("[NetworkConnector] バージョンが違うクライアントの参加を断りました");
+                    return;
+                }
+                response.Approved = players < MaxPlayers;
                 if (!response.Approved) response.Reason = "満員です";
             };
         }

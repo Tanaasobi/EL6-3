@@ -54,6 +54,8 @@ namespace Team3.EditorTools
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;
+            // 公開し直したときにスマホに古いファイルが残らないよう、ファイル名に中身のハッシュを付ける
+            PlayerSettings.WebGL.nameFilesAsHashes = true;
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
             // WebAssembly 2023（ネイティブの例外処理など）を使う。
             // 使わないと try/catch のたびに JavaScript の中継関数（invoke_*）を経由し、呼び出しの深さの上限が小さい

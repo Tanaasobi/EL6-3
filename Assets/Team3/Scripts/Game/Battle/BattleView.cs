@@ -123,7 +123,10 @@ namespace Team3.Game.Battle
             v.BarrelPivot.SetParent(v.Root, false);
             v.Barrel = NewSprite("Barrel", _barrel, 4, v.BarrelPivot);
             v.Barrel.color = BarrelColor;
-            v.Barrel.transform.localScale = new Vector3(r * 1.9f, r * 1.9f, 1f);
+            // 砲身の太さで口径（弾の大きさ）が分かるようにする。スプライトの高さは幅の 60/134
+            float bulletDiameter = tank.BulletRadius.ToFloat() * 2f;
+            float barrelWidth = Mathf.Clamp(bulletDiameter * 1.2f, r * 0.45f, r * 1.7f);
+            v.Barrel.transform.localScale = new Vector3(r * 1.9f, barrelWidth / (60f / 134f), 1f);
 
             v.Body = NewSprite("Body", _circle, 5, v.Root);
             v.Body.color = color;
@@ -232,13 +235,7 @@ namespace Team3.Game.Battle
         private void DrawBullets(BattleSimulation sim, float alpha)
         {
             int count = sim.BulletCount;
-            float size = sim.Setup.BulletRadius.ToFloat() * 2f;
-            while (_bullets.Count < count)
-            {
-                var sr = NewSprite("Bullet", _circle, 3, _root);
-                sr.transform.localScale = new Vector3(size, size, 1);
-                _bullets.Add(sr);
-            }
+            while (_bullets.Count < count) _bullets.Add(NewSprite("Bullet", _circle, 3, _root));
 
             for (int i = 0; i < _bullets.Count; i++)
             {
@@ -249,6 +246,8 @@ namespace Team3.Game.Battle
 
                 ref readonly var b = ref sim.GetBullet(i);
                 sr.transform.localPosition = Vector2.Lerp(ToVector(b.PreviousPosition), ToVector(b.Position), alpha);
+                float size = b.Radius.ToFloat() * 2f;
+                sr.transform.localScale = new Vector3(size, size, 1);
                 sr.color = b.Owner >= 0 && b.Owner < _tankColors.Length ? _tankColors[b.Owner] : Color.gray;
             }
         }

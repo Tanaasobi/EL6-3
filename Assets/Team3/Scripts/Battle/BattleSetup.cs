@@ -46,7 +46,8 @@ namespace Team3.Battle
         /// <summary>ノックバック速度が 1 ティックで残る割合。</summary>
         public Fix KnockbackRetain;
 
-        public Fix BulletRadius;
+        /// <summary>全員の中で最大の弾の半径（当たり判定の格子の大きさを決めるのに使う）。</summary>
+        public Fix MaxBulletRadius;
         public int MaxBullets;
 
         public List<BattlePlayer> Players = new List<BattlePlayer>();
@@ -72,7 +73,6 @@ namespace Team3.Battle
                 RespawnTicks = (int)Math.Round(r.RespawnSeconds * tickRate),
                 FireRecoil = Fix.FromDouble(settings.FireRecoil / tickRate),
                 KnockbackRetain = Fix.FromDouble(Math.Pow(Clamp01(settings.KnockbackRetainPerSecond), 1.0 / tickRate)),
-                BulletRadius = Fix.FromDouble(settings.BulletRadius),
                 MaxBullets = Math.Max(1, settings.MaxBullets),
             };
 
@@ -82,9 +82,13 @@ namespace Team3.Battle
                 var p = new BattlePlayer { PlayerId = playerId, Name = name ?? "" };
                 for (int i = 0; i < BattleSettings.StatCount; i++) p.Stats.Values[i] = Fix.FromDouble(values[i]);
                 setup.Players.Add(p);
+                setup.MaxBulletRadius = Fix.Max(setup.MaxBulletRadius, BulletRadiusOf(p.Stats));
             }
             return setup;
         }
+
+        /// <summary>弾の半径（小さすぎると当たらないので下限あり）。</summary>
+        public static Fix BulletRadiusOf(TankStats stats) => Fix.Max(Fix.FromInt(2), stats[StatType.BulletSize]);
 
         private static double Clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
 
@@ -106,7 +110,7 @@ namespace Team3.Battle
             raw[8] = RespawnTicks;
             raw[9] = FireRecoil.Raw;
             raw[10] = KnockbackRetain.Raw;
-            raw[11] = BulletRadius.Raw;
+            raw[11] = MaxBulletRadius.Raw;
             raw[12] = MaxBullets;
             int k = HeaderLength;
             foreach (var p in Players)
@@ -140,10 +144,12 @@ namespace Team3.Battle
                 RespawnTicks = (int)raw[8],
                 FireRecoil = Fix.FromRaw(raw[9]),
                 KnockbackRetain = Fix.FromRaw(raw[10]),
-                BulletRadius = Fix.FromRaw(raw[11]),
+                MaxBulletRadius = Fix.FromRaw(raw[11]),
                 MaxBullets = (int)raw[12],
             };
             int stride = 1 + BattleSettings.StatCount;
+            if ((raw.Length - HeaderLength) % stride != 0)
+                throw new ArgumentException("BattleSetup の形が合いません（進行役とアプリのバージョンが違う可能性があります）");
             int count = (raw.Length - HeaderLength) / stride;
             for (int n = 0; n < count; n++)
             {
