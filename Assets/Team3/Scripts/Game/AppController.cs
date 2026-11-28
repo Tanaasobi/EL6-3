@@ -26,6 +26,8 @@ namespace Team3.Game
         [SerializeField] private AudioClip _deathSound;
         [SerializeField, Range(0f, 1f)] private float _bgmVolume = 0.55f;
         [SerializeField, Range(0f, 1f)] private float _sfxVolume = 0.8f;
+        [SerializeField, Range(0.5f, 1.5f)] private float _shotPitchMin = 0.92f;
+        [SerializeField, Range(0.5f, 1.5f)] private float _shotPitchMax = 1.08f;
 
         private ConnectScreen _connect;
         private PlayerScreen _player;
@@ -36,6 +38,7 @@ namespace Team3.Game
         private bool _busy;
         private AudioSource _bgmSource;
         private AudioSource _sfxSource;
+        private AudioSource _shotSource;
         private BattleSimulation _audioSimulation;
         private int _audioEventCursor;
 
@@ -62,6 +65,9 @@ namespace Team3.Game
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false;
             _sfxSource.volume = _sfxVolume;
+            _shotSource = gameObject.AddComponent<AudioSource>();
+            _shotSource.playOnAwake = false;
+            _shotSource.volume = _sfxVolume;
 
             if (_session == null) _session = FindAnyObjectByType<MarketSession>();
             if (_session == null || NetworkManager.Singleton == null)
@@ -269,11 +275,12 @@ namespace Team3.Game
 
         private void UpdateBattleAudio()
         {
-            if (_session == null || _bgmSource == null || _sfxSource == null) return;
+            if (_session == null || _bgmSource == null || _sfxSource == null || _shotSource == null) return;
 
             bool inBattle = _session.IsSpawned && _session.Phase.Value == GamePhase.Battle;
             _bgmSource.volume = _bgmVolume;
             _sfxSource.volume = _sfxVolume;
+            _shotSource.volume = _sfxVolume;
             if (inBattle && _battleBgm != null)
             {
                 if (_bgmSource.clip != _battleBgm)
@@ -311,7 +318,7 @@ namespace Team3.Game
                     if (battleEvent.Killer >= 0 && battleEvent.Killer < simulation.Tanks.Count &&
                         simulation.Tanks[battleEvent.Killer].Player.PlayerId == localPlayerId)
                     {
-                        PlayBattleSound(_shotSound);
+                        PlayShotSound();
                     }
                     continue;
                 }
@@ -335,6 +342,16 @@ namespace Team3.Game
         private void PlayBattleSound(AudioClip clip)
         {
             if (clip != null && _sfxSource != null) _sfxSource.PlayOneShot(clip, _sfxVolume);
+        }
+
+        private void PlayShotSound()
+        {
+            if (_shotSound == null || _shotSource == null) return;
+
+            float low = Mathf.Min(_shotPitchMin, _shotPitchMax);
+            float high = Mathf.Max(_shotPitchMin, _shotPitchMax);
+            _shotSource.pitch = UnityEngine.Random.Range(low, high);
+            _shotSource.PlayOneShot(_shotSound, _sfxVolume);
         }
 
         private static void EnsureAudioListener()

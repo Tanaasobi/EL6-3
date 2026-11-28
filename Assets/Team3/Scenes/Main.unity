@@ -300,13 +300,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Team3.Game::Team3.Game.AppController
   _session: {fileID: 1933762860}
-  _startLocalTestMode: 0
-  _battleBgm: {fileID: 0}
-  _shotSound: {fileID: 0}
-  _killSound: {fileID: 0}
-  _deathSound: {fileID: 0}
+  _startLocalTestMode: 1
+  _battleBgm: {fileID: 8300000, guid: 61b46c4a7f3d9d94f8ab6edeae9c38ba, type: 3}
+  _shotSound: {fileID: 8300000, guid: 0d0c2466cda8c804d946aa2f29921f92, type: 3}
+  _killSound: {fileID: 8300000, guid: 289f6e1f19ae9c94bafd61daaa9349ca, type: 3}
+  _deathSound: {fileID: 8300000, guid: 7680498f37c2df445a766a944cc30717, type: 3}
   _bgmVolume: 0.55
   _sfxVolume: 0.8
+  _shotPitchMin: 0.5
+  _shotPitchMax: 1.5
 --- !u!4 &1617406039
 Transform:
   m_ObjectHideFlags: 0
