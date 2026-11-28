@@ -202,7 +202,7 @@ namespace Team3.Game
             {
                 Debug.LogException(e);
                 NetworkConnector.Shutdown();
-                ShowConnect("失敗しました: " + e.Message, true);
+                ShowConnect("失敗しました: " + e.Message + DiagnosticsSuffix(), true);
             }
             finally
             {
@@ -218,7 +218,8 @@ namespace Team3.Game
             if (_mode == Mode.Player)
             {
                 string reason = NetworkManager.Singleton.DisconnectReason;
-                ShowConnect(string.IsNullOrEmpty(reason) ? "切断されました。同じコードで参加し直すと続きから遊べます" : "切断されました: " + reason, true);
+                ShowConnect((string.IsNullOrEmpty(reason) ? "切断されました。同じコードで参加し直すと続きから遊べます" : "切断されました: " + reason)
+                            + DiagnosticsSuffix(), true);
             }
         }
 
@@ -226,6 +227,14 @@ namespace Team3.Game
         {
             StopWebServer();
             if (_mode == Mode.Host) ShowConnect("ゲームを終了しました");
+        }
+
+        /// <summary>接続画面に添える、直前の段階と直近のエラー（原因調査用）。</summary>
+        private static string DiagnosticsSuffix()
+        {
+            string stage = string.IsNullOrEmpty(DiagnosticsLog.Stage) ? "" : $"\n（{DiagnosticsLog.Stage}で停止）";
+            string errors = DiagnosticsLog.Recent(3);
+            return stage + (errors.Length > 0 ? "\n<size=22>" + errors + "</size>" : "");
         }
 
         // ---------------------------------------------------------------- screens

@@ -78,7 +78,8 @@ namespace Team3.Game.UI
 
             var join = UIFactory.Size(UIFactory.Button(column, "参加する", 48, UIFactory.Accent, OnJoin), height: 140);
 
-            _status = UIFactory.Size(UIFactory.Label(column, "", 30, TextAnchor.MiddleCenter, UIFactory.SubTextColor), height: 110);
+            _status = UIFactory.Size(UIFactory.Label(column, "", 28, TextAnchor.UpperCenter, UIFactory.SubTextColor), height: 200);
+            _status.verticalOverflow = VerticalWrapMode.Overflow;
 
 #if !UNITY_WEBGL || UNITY_EDITOR
             UIFactory.Size(UIFactory.Label(column, "進行役（PC）", 30, TextAnchor.MiddleLeft, UIFactory.SubTextColor), height: 44);
