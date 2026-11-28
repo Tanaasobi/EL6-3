@@ -167,6 +167,29 @@ namespace Team3.Market.Tests
         }
 
         [Test]
+        public void Caliber_ChangesBulletSizeNotBodySize()
+        {
+            var settings = new BattleSettings();
+            var players = new List<(int, string, int[])>
+            {
+                (0, "Small", new[] { 0, 0, 0, 0, 0 }),
+                (1, "Big", new[] { 0, 0, 0, 0, 100 }),
+            };
+            var sim = new BattleSimulation(BattleSetup.Create(settings, BattleRule.Deathmatch, 1, players));
+
+            Assert.AreEqual(sim.Tanks[0].Radius, sim.Tanks[1].Radius, "機体の大きさは全員同じ");
+            Assert.Greater(sim.Tanks[1].BulletRadius.Raw, sim.Tanks[0].BulletRadius.Raw, "口径を買うと弾が大きくなる");
+            Assert.AreEqual(sim.Tanks[1].BulletRadius, sim.Setup.MaxBulletRadius);
+
+            for (int i = 0; i < 200 && sim.BulletCount == 0; i++) sim.Step();
+            for (int i = 0; i < sim.BulletCount; i++)
+            {
+                var b = sim.GetBullet(i);
+                Assert.AreEqual(sim.Tanks[b.Owner].BulletRadius, b.Radius, "弾は撃った戦車の口径の大きさ");
+            }
+        }
+
+        [Test]
         public void StrongTank_BeatsWeakTanksMostOfTheTime()
         {
             int strongWins = 0;

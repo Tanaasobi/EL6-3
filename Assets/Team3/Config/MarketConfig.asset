@@ -74,7 +74,6 @@ MonoBehaviour:
     MinArenaSize: 1000
     FireRecoil: 30
     KnockbackRetainPerSecond: 0.08
-    BulletRadius: 7
     MaxBullets: 3000
     Stats:
     - Stat: 0
@@ -132,16 +131,21 @@ MonoBehaviour:
       Base: 90
       PerUnit: 2.5
       Max: 720
-    - Stat: 11
+    - Stat: 13
       AssetIndex: 4
-      Base: 22
+      Base: 6
       PerUnit: 0.25
-      Max: 90
+      Max: 40
     - Stat: 12
       AssetIndex: 4
       Base: 5
       PerUnit: 0.2
       Max: 200
+    - Stat: 11
+      AssetIndex: -1
+      Base: 24
+      PerUnit: 0
+      Max: 24
   BattleCountdownSeconds: 3
   AssetColors:
   - {r: 0.3, g: 0.69, b: 0.96, a: 1}

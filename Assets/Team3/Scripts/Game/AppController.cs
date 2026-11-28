@@ -29,6 +29,8 @@ namespace Team3.Game
         [SerializeField, Range(0.5f, 1.5f)] private float _shotPitchMin = 0.92f;
         [SerializeField, Range(0.5f, 1.5f)] private float _shotPitchMax = 1.08f;
 
+        private static AppController _instance;
+
         private ConnectScreen _connect;
         private PlayerScreen _player;
         private HostScreen _host;
@@ -54,6 +56,16 @@ namespace Team3.Game
 
         private void Start()
         {
+            // シーンのマージなどで App が 2 つになると、画面（Canvas）が 2 組でき、
+            // 片方の接続画面が戦闘画面を覆い隠してしまう。2 つ目以降は止める。
+            if (FindObjectsByType<AppController>(FindObjectsSortMode.None).Length > 1 && _instance != null && _instance != this)
+            {
+                Debug.LogError("[AppController] シーンに App（AppController）が複数あります。重複した方を無効にしました。シーンを確認してください。", this);
+                enabled = false;
+                return;
+            }
+            _instance = this;
+
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Application.runInBackground = true; // 進行役 PC がフォーカスを失っても市場を止めない
@@ -110,6 +122,8 @@ namespace Team3.Game
 
         private void OnDestroy()
         {
+            if (_instance == this) _instance = null;
+            if (_connect == null) return; // 重複で無効化された App は何も作っていない
             StopWebServer();
             if (NetworkManager.Singleton == null) return;
             NetworkManager.Singleton.OnClientStopped -= OnClientStopped;
