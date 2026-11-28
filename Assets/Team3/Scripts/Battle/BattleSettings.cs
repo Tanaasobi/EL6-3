@@ -121,17 +121,17 @@ namespace Team3.Battle
             {
                 //             能力値                     銘柄    基礎値  1単位あたり  上限
                 new StatGrowth(StatType.MaxHp,           body,   100,    2.0,     1000),
-                new StatGrowth(StatType.RamDamage,       body,   10,     0.3,     200),
+                new StatGrowth(StatType.RamDamage,       body,   5,      0.15,    100),
                 new StatGrowth(StatType.MoveSpeed,       motion, 80,     0.8,     400),
                 new StatGrowth(StatType.Defense,         motion, 0,      0.05,    30),
                 new StatGrowth(StatType.KnockbackResist, motion, 0,      0.006,   0.9),
-                new StatGrowth(StatType.BulletDamage,    power,  8,      0.12,    200),
+                new StatGrowth(StatType.BulletDamage,    power,  8,      0.25,    200),
                 new StatGrowth(StatType.Range,           power,  350,    4,       2000),
                 new StatGrowth(StatType.BulletKnockback, power,  40,     1.5,     600),
                 new StatGrowth(StatType.BulletSpeed,     gun,    250,    3,       1200),
-                new StatGrowth(StatType.FireRate,        gun,    1.5,    0.04,    12),
+                new StatGrowth(StatType.FireRate,        gun,    1.5,    0.08,    12),
                 new StatGrowth(StatType.BarrelTurnSpeed, gun,    90,     2.5,     720),
-                new StatGrowth(StatType.BulletSize,      size,   6,      0.25,    40),
+                new StatGrowth(StatType.BulletSize,      size,   6,      0.4,     40),
                 new StatGrowth(StatType.BulletHp,        size,   5,      0.2,     200),
                 // 機体の大きさはどの銘柄にも結び付けない（全員同じ大きさ）
                 new StatGrowth(StatType.BodySize,        -1,     24,     0,       24),

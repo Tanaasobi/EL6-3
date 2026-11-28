@@ -83,9 +83,9 @@ MonoBehaviour:
       Max: 1000
     - Stat: 1
       AssetIndex: 0
-      Base: 10
-      PerUnit: 0.3
-      Max: 200
+      Base: 5
+      PerUnit: 0.15
+      Max: 100
     - Stat: 2
       AssetIndex: 1
       Base: 80
@@ -104,7 +104,7 @@ MonoBehaviour:
     - Stat: 5
       AssetIndex: 2
       Base: 8
-      PerUnit: 0.12
+      PerUnit: 0.25
       Max: 200
     - Stat: 6
       AssetIndex: 2
@@ -124,7 +124,7 @@ MonoBehaviour:
     - Stat: 9
       AssetIndex: 3
       Base: 1.5
-      PerUnit: 0.04
+      PerUnit: 0.08
       Max: 12
     - Stat: 10
       AssetIndex: 3
@@ -134,7 +134,7 @@ MonoBehaviour:
     - Stat: 13
       AssetIndex: 4
       Base: 6
-      PerUnit: 0.25
+      PerUnit: 0.4
       Max: 40
     - Stat: 12
       AssetIndex: 4

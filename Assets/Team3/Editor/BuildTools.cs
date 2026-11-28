@@ -49,6 +49,9 @@ namespace Team3.EditorTools
         {
             if (!CheckScene()) return false;
 
+            // ブラウザのタブ・WebGL のページに出るアプリ名
+            PlayerSettings.productName = Team3.Game.UI.ConnectScreen.GameTitle;
+
             // GitHub Pages は .gz に Content-Encoding ヘッダーを付けないので、ブラウザ側（JS）で展開する設定にする。
             // この設定なら進行役 PC の簡易サーバーからもそのまま配信できる
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
